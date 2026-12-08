@@ -1,0 +1,27 @@
+{
+  "name": "school-accounting-app",
+  "version": "2.0.0",
+  "description": "Modernized Node.js version of Mergington High School Account Management System (converted from COBOL)",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node index.js",
+    "test": "node --test index.test.js",
+    "test:watch": "node --test index.test.js --watch"
+  },
+  "keywords": [
+    "accounting",
+    "student-accounts",
+    "modernization",
+    "cobol-to-nodejs"
+  ],
+  "author": "Mergington High School IT Team",
+  "license": "MIT",
+  "dependencies": {
+    "prompt-sync": "^4.2.0"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}
