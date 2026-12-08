@@ -318,3 +318,106 @@ For questions about this legacy system or modernization efforts, refer to:
 **Last Updated:** December 2024  
 **Documentation Version:** 1.0  
 **Status:** Legacy System (Modernization in Progress)
+
+---
+
+## 🔄 Data Flow Diagram
+
+The following diagram illustrates the sequence of data flow through the account management system:
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant MainProgram as MainProgram<br/>(main.cob)
+    participant Operations as Operations<br/>(operations.cob)
+    participant DataProgram as DataProgram<br/>(data.cob)
+    participant Storage as Account Storage<br/>(Memory)
+
+    User->>MainProgram: Select Menu Option (1-4)
+    
+    alt Option 1: View Balance
+        MainProgram->>Operations: CALL 'Operations' USING 'TOTAL'
+        Operations->>DataProgram: CALL 'DataProgram' USING 'READ', FINAL-BALANCE
+        DataProgram->>Storage: Read STORAGE-BALANCE
+        Storage-->>DataProgram: Return Balance
+        DataProgram-->>Operations: Return Current Balance
+        Operations-->>MainProgram: Display Balance
+        MainProgram-->>User: Show: "Current balance: $X.XX"
+    
+    else Option 2: Credit Account
+        MainProgram->>Operations: CALL 'Operations' USING 'CREDIT'
+        Operations->>User: Prompt "Enter credit amount:"
+        User->>Operations: Input Amount
+        Operations->>DataProgram: CALL 'DataProgram' USING 'READ', FINAL-BALANCE
+        DataProgram->>Storage: Read STORAGE-BALANCE
+        Storage-->>DataProgram: Return Balance
+        DataProgram-->>Operations: Return Current Balance
+        Operations->>Operations: ADD Amount to Balance
+        Operations->>DataProgram: CALL 'DataProgram' USING 'WRITE', NEW-BALANCE
+        DataProgram->>Storage: Write Updated Balance
+        Storage-->>DataProgram: Confirm Write
+        DataProgram-->>Operations: Confirm Update
+        Operations-->>MainProgram: Return to Main
+        MainProgram-->>User: Show: "Amount credited. New balance: $X.XX"
+    
+    else Option 3: Debit Account
+        MainProgram->>Operations: CALL 'Operations' USING 'DEBIT'
+        Operations->>User: Prompt "Enter debit amount:"
+        User->>Operations: Input Amount
+        Operations->>DataProgram: CALL 'DataProgram' USING 'READ', FINAL-BALANCE
+        DataProgram->>Storage: Read STORAGE-BALANCE
+        Storage-->>DataProgram: Return Balance
+        DataProgram-->>Operations: Return Current Balance
+        
+        alt Sufficient Funds (Balance >= Amount)
+            Operations->>Operations: SUBTRACT Amount from Balance
+            Operations->>DataProgram: CALL 'DataProgram' USING 'WRITE', NEW-BALANCE
+            DataProgram->>Storage: Write Updated Balance
+            Storage-->>DataProgram: Confirm Write
+            DataProgram-->>Operations: Confirm Update
+            Operations-->>MainProgram: Return Success
+            MainProgram-->>User: Show: "Amount debited. New balance: $X.XX"
+        
+        else Insufficient Funds (Balance < Amount)
+            Operations-->>MainProgram: Return Failure
+            MainProgram-->>User: Show: "Insufficient funds for this debit."
+        end
+    
+    else Option 4: Exit
+        MainProgram->>MainProgram: Set CONTINUE-FLAG = 'NO'
+        MainProgram-->>User: Display "Exiting the program. Goodbye!"
+        MainProgram->>MainProgram: STOP RUN
+    end
+```
+
+### Data Flow Summary
+
+**1. User Input → MainProgram**
+- User selects menu option (1-4)
+- MainProgram validates choice
+
+**2. MainProgram → Operations**
+- Routes request with operation code ('TOTAL', 'CREDIT', 'DEBIT')
+- Passes control to Operations module
+
+**3. Operations → DataProgram**
+- Reads current balance via DataProgram
+- Performs business logic (calculations, validations)
+- Writes updated balance back via DataProgram
+
+**4. DataProgram ↔ Storage**
+- READ operation: Retrieves STORAGE-BALANCE from memory
+- WRITE operation: Updates STORAGE-BALANCE in memory
+
+**5. Response Flow (reverse)**
+- DataProgram returns to Operations
+- Operations returns to MainProgram
+- MainProgram displays result to User
+
+### Key Design Patterns
+
+- **Layered Architecture:** UI → Business Logic → Data Access
+- **Inter-Module Communication:** Programs communicate via CALL statements and USING parameters
+- **Stateless Operations:** Each operation reads latest state before modifying
+- **Validation:** Balance sufficiency checks occur in Operations module
+- **In-Memory Storage:** No external database (data lost on program exit)
